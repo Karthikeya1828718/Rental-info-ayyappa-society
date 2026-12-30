@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydStay — Live Google Sheets Rental CRM</title>
+  <style>
+    :root {
+      --navy: #0F2942;
+      --navy-light: #1B3B5C;
+      --gold: #D97706;
+      --gold-hover: #B45309;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --green-bg: #DCFCE7;
+      --green-txt: #166534;
+      --red-bg: #FEE2E2;
+      --red-txt: #991B1B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 50px; }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-box {
+      background: var(--gold);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .brand h1 { font-size: 18px; letter-spacing: 0.3px; }
+    .brand p { font-size: 11px; color: #FDE68A; }
+
+    .btn {
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-gold:hover { background: var(--gold-hover); }
+
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .count-pill {
+      background: rgba(15, 23, 42, 0.1);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+    }
+    .tab-btn.active .count-pill {
+      background: var(--gold);
+      color: #fff;
+    }
+
+    .filter-bar {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .filter-bar input, .filter-bar select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: 0.2s;
+    }
+    .card.is-closed {
+      opacity: 0.88;
+      border-left: 4px solid #DC2626;
+      background: #FAFAFA;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+    .badge-vacant { background: var(--green-bg); color: var(--green-txt); }
+    .badge-closed { background: var(--red-bg); color: var(--red-txt); }
+    .type-tag { background: #E2E8F0; color: var(--navy); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+
+    .card h3 { font-size: 16px; color: var(--navy); margin-bottom: 4px; }
+    .loc { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .price-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .price-box strong { color: var(--navy); font-size: 15px; }
+    .meta-list { font-size: 12px; color: #334155; line-height: 1.6; margin-bottom: 12px; }
+    .contacts-box {
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .contact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .contact-info {
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .call-links {
+      display: inline-flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .call-links a {
+      text-decoration: none;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .call-btn { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .call-btn:hover { background: #BFDBFE; }
+    .wa-btn { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
+    .wa-btn:hover { background: #BBF7D0; }
+
+    .status-toggle-bar {
+      margin-top: 12px;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #F8FAFC;
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      color: var(--navy);
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #DC2626;
+      cursor: pointer;
+    }
+    .sync-tag {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    .form-check-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .form-check-box input {
+      width: 18px;
+      height: 18px;
+      accent-color: #16A34A;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    .status-msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
+    .status-banner {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      color: var(--navy);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-box">HS</div>
+    <div>
+      <h1>HydStay Live CRM</h1>
+      <p>Madhapur & Ayyappa Society • Verified Stays</p>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" id="btn-vacantTab" onclick="switchTab('vacantTab')">
+      ✅ Vacant List <span class="count-pill" id="vacantCount">0</span>
+    </button>
+    <button class="tab-btn" id="btn-closedTab" onclick="switchTab('closedTab')">
+      🔒 Closed / Rented List <span class="count-pill" id="closedCount">0</span>
+    </button>
+    <button class="tab-btn" id="btn-addTab" onclick="switchTab('addTab')">
+      ➕ Add New Flat / PG
+    </button>
+  </div>
+
+  <!-- SHARED SEARCH & FILTER BAR -->
+  <div id="sharedFilterBar" class="filter-bar">
+    <input type="text" id="searchInput" placeholder="Search road, building, phone..." oninput="renderCards()" />
+    <select id="filterType" onchange="renderCards()">
+      <option value="">All Property Types</option>
+      <option value="1RK">1RK</option>
+      <option value="1BHK">1BHK</option>
+      <option value="2BHK">2BHK</option>
+      <option value="3BHK">3BHK</option>
+      <option value="PG / Coliving">PG / Coliving</option>
+    </select>
+    <input type="number" id="filterMaxRent" placeholder="Max Rent (₹)" oninput="renderCards()" />
+  </div>
+
+  <div id="loadingText" class="status-banner">⏳ Ready...</div>
+
+  <!-- TAB 1: VACANT INVENTORY LIST -->
+  <div id="vacantTab" class="section active">
+    <div id="vacantGrid" class="grid"></div>
+  </div>
+
+  <!-- TAB 2: CLOSED / RENTED INVENTORY LIST -->
+  <div id="closedTab" class="section">
+    <div id="closedGrid" class="grid"></div>
+  </div>
+
+  <!-- TAB 3: ADD NEW PROPERTY TO GOOGLE SHEET -->
+  <div id="addTab" class="section">
+    <div class="form-card">
+      <h2 style="font-size:17px; color:var(--navy);">➕ Add Flat or PG to Google Sheet</h2>
+      <p style="font-size:12px; color:var(--muted); margin-top:3px;">Check or uncheck the box below to place it directly into your Vacant or Closed list.</p>
+
+      <form id="propertyForm" onsubmit="submitToSheet(event)">
+        <div class="form-grid">
+          <div class="field full-width">
+            <label class="form-check-box">
+              <input type="checkbox" id="isVacantCheckbox" checked />
+              <span>✅ Currently Vacant & Available for Tenants (Uncheck to place directly in Closed List)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label>Area / Pocket *</label>
+            <input type="text" name="area" value="Ayyappa Society, Madhapur" required />
+          </div>
+          <div class="field">
+            <label>Road No. & Landmark *</label>
+            <input type="text" name="road" placeholder="e.g. Road No. 12, Near Water Tank" required />
+          </div>
+          <div class="field">
+            <label>Building / PG Name *</label>
+            <input type="text" name="building" placeholder="e.g. Sri Sai Residency" required />
+          </div>
+          <div class="field">
+            <label>Property Type *</label>
+            <select name="type" required>
+              <option value="2BHK">2BHK</option>
+              <option value="1BHK">1BHK</option>
+              <option value="3BHK">3BHK</option>
+              <option value="1RK">1RK</option>
+              <option value="PG / Coliving">PG / Coliving</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Furnishing / PG Sharing *</label>
+            <input type="text" name="furnishing" placeholder="e.g. Semi-Furnished or 2-Sharing AC" required />
+          </div>
+          <div class="field">
+            <label>Monthly Rent (₹) *</label>
+            <input type="number" name="rent" placeholder="25000" required />
+          </div>
+          <div class="field">
+            <label>Maintenance (₹)</label>
+            <input type="number" name="maintenance" placeholder="1500" value="0" />
+          </div>
+          <div class="field">
+            <label>Security Deposit (₹) *</label>
+            <input type="number" name="deposit" placeholder="50000" required />
+          </div>
+          <div class="field">
+            <label>Allowed Tenants *</label>
+            <select name="allowed" required>
+              <option value="Bachelors & Family">Bachelors & Family</option>
+              <option value="Bachelors (Boys/Girls)">Bachelors (Boys/Girls)</option>
+              <option value="Boys Only">Boys Only</option>
+              <option value="Girls Only">Girls Only</option>
+              <option value="Family Only">Family Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Watchman / Caretaker Name</label>
+            <input type="text" name="watchmanName" placeholder="e.g. Ramesh Anna" />
+          </div>
+          <div class="field">
+            <label>Watchman Primary Phone</label>
+            <input type="tel" name="watchmanPhone1" placeholder="98480XXXXX" />
+          </div>
+          <div class="field">
+            <label>Watchman Secondary Phone</label>
+            <input type="tel" name="watchmanPhone2" placeholder="Optional alt number" />
+          </div>
+          <div class="field">
+            <label>Owner Name *</label>
+            <input type="text" name="ownerName" placeholder="e.g. Venkatesh Rao" required />
+          </div>
+          <div class="field">
+            <label>Owner Primary Phone *</label>
+            <input type="tel" name="ownerPhone1" placeholder="98490XXXXX" required />
+          </div>
+          <div class="field">
+            <label>Owner Secondary / Alt Phone</label>
+            <input type="tel" name="ownerPhone2" placeholder="Optional alt number" />
+          </div>
+          <div class="field">
+            <label>Your Brokerage / Payout Agreed</label>
+            <input type="text" name="brokerage" placeholder="e.g. 15 Days Rent or ₹2,500/bed" />
+          </div>
+          <div class="field">
+            <label>Video / Drive / Insta Link</label>
+            <input type="url" name="videoLink" placeholder="https://drive.google.com/..." />
+          </div>
+          <div class="field full-width">
+            <label>Notes (Keys, Floor, Lift, Water, Food, Restrictions)</label>
+            <textarea name="notes" rows="2" placeholder="e.g. 3rd floor with lift, bike parking, keys with watchman"></textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; gap:10px; align-items:center;">
+          <button type="submit" class="btn btn-gold" id="submitBtn">💾 Save to Google Sheet</button>
+          <span id="formFeedback" class="status-msg"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // =========================================================================
+  // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (/exec) BETWEEN THE QUOTES:
+  // =========================================================================
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzsttzsCCzDEgxd_Z51sIWabc8BqOglZykLO-G6H3xTo9hXFkZMX_FD2JY7AqzmTezm/exec";
+
+  const DEMO_DATA = [
+    {
+      _rowNumber: 2,
+      area: "Ayyappa Society, Madhapur",
+      road: "Road No. 12, Near Water Tank",
+      building: "Sri Sai Residency",
+      type: "2BHK",
+      status: "Vacant",
+      furnishing: "Semi-Furnished",
+      rent: 26000,
+      maintenance: 1500,
+      deposit: 52000,
+      allowed: "Bachelors & Family",
+      watchmanname: "Ramesh Anna",
+      watchmanphone1: "9848011223",
+      watchmanphone2: "9121044556",
+      ownername: "Venkatesh Rao",
+      ownerphone1: "9849099887",
+      ownerphone2: "9000122334",
+      brokerage: "15 Days Rent (₹13,000)",
+      videolink: "",
+      notes: "Keys with watchman; 3rd floor with lift & bike parking"
+    }
+  ];
+
+  let properties = [];
+
+  function hasValidUrl() {
+    return SCRIPT_URL && SCRIPT_URL.startsWith("https://");
+  }
+
+  function getColVal(obj, possibleKeys) {
+    if (!obj) return "";
+    const normalizedMap = {};
+    Object.keys(obj).forEach(k => {
+      const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+      normalizedMap[normKey] = obj[k];
+    });
+    for (const key of possibleKeys) {
+      const normSearch = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (normalizedMap[normSearch] !== undefined && String(normalizedMap[normSearch]).trim() !== "") {
+        return String(normalizedMap[normSearch]).trim();
+      }
+    }
+    return "";
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    document.getElementById("btn-" + tabId).classList.add("active");
+
+    const filterBar = document.getElementById("sharedFilterBar");
+    filterBar.style.display = (tabId === "vacantTab" || tabId === "closedTab") ? "grid" : "none";
+  }
+
+  async function fetchFromSheet() {
+    const statusEl = document.getElementById("loadingText");
+    if (!hasValidUrl()) {
+      properties = DEMO_DATA;
+      statusEl.innerHTML = "⚠️ Demo Mode: Paste your <code>/exec</code> Web App URL into <code>SCRIPT_URL</code> in <code>index.html</code>.";
+      renderCards();
+      return;
+    }
+
+    statusEl.textContent = "⏳ Loading properties from Google Sheets...";
+    try {
+      const res = await fetch(`${SCRIPT_URL}?t=${Date.now()}`, { cache: "no-store" });
+      const data = await res.json();
+      properties = Array.isArray(data) ? data : [];
+      statusEl.textContent = `✅ Connected: ${properties.length} properties loaded from Google Sheet.`;
+      renderCards();
+    } catch (err) {
+      statusEl.textContent = "❌ Error loading sheet. Check SCRIPT_URL and ensure Web App access is 'Anyone'.";
+      properties = DEMO_DATA;
+      renderCards();
+    }
+  }
+
+  async function togglePropertyStatus(index, isCheckedClosed) {
+    const newStatus = isCheckedClosed ? "Closed" : "Vacant";
+    const item = properties[index];
+    if (!item) return;
+
+    item.status = newStatus;
+    renderCards();
+
+    if (!hasValidUrl()) return;
+
+    const statusEl = document.getElementById("loadingText");
+    const buildingName = getColVal(item, ["building", "buildingname", "propertyname"]);
+    statusEl.textContent = `⏳ Updating "${buildingName}" to ${newStatus} in Google Sheet...`;
+
+    const params = new URLSearchParams({
+      action: "toggleStatus",
+      rowNumber: String(item._rowNumber || ""),
+      building: buildingName,
+      status: newStatus,
+      t: String(Date.now())
+    });
+    const fullToggleUrl = `${SCRIPT_URL}?${params.toString()}`;
+
+    const beacon = new Image();
+    beacon.src = fullToggleUrl;
+
+    try {
+      const res = await fetch(fullToggleUrl, { cache: "no-store" });
+      const result = await res.json();
+      if (result && result.ok) {
+        statusEl.textContent = `✅ Saved in Google Sheet! "${buildingName}" is now "${result.newStatus}".`;
+      } else {
+        statusEl.textContent = `⚠️ Update sent for "${buildingName}". Refresh to verify.`;
+      }
+    } catch (err) {
+      fetch(fullToggleUrl, { mode: "no-cors" });
+      statusEl.textContent = `✅ Sent update for "${buildingName}" → ${newStatus}.`;
+    }
+  }
+
+  async function submitToSheet(e) {
+    e.preventDefault();
+    if (!hasValidUrl()) {
+      alert("Please paste your Google Apps Script Web App URL (/exec) into SCRIPT_URL inside index.html first!");
+      return;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    const feedback = document.getElementById("formFeedback");
+    btn.disabled = true;
+    btn.textContent = "⏳ Saving...";
+    feedback.textContent = "";
+
+    const formData = new FormData(e.target);
+    const payload = Object.fromEntries(formData.entries());
+    const isVacant = document.getElementById("isVacantCheckbox").checked;
+    payload.status = isVacant ? "Vacant" : "Closed";
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      feedback.style.color = "#166534";
+      feedback.textContent = `✅ Saved to ${payload.status} List!`;
+      e.target.reset();
+      document.getElementById("isVacantCheckbox").checked = true;
+      setTimeout(() => {
+        fetchFromSheet();
+        switchTab(isVacant ? "vacantTab" : "closedTab");
+        feedback.textContent = "";
+      }, 1500);
+    } catch (err) {
+      feedback.style.color = "#991B1B";
+      feedback.textContent = "❌ Error saving data. Try again.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "💾 Save to Google Sheet";
+    }
+  }
+
+  function phoneLinks(num) {
+    if (!num) return "";
+    const clean = String(num).replace(/\D/g, "");
+    if (!clean) return "";
+    const waNum = clean.length === 10 ? "91" + clean : clean;
+    return `
+      <span class="call-links">
+        <a href="tel:${clean}" class="call-btn" title="Call ${clean}">📞 Call</a>
+        <a href="https://wa.me/${waNum}" target="_blank" rel="noopener noreferrer" class="wa-btn" title="WhatsApp ${clean}">💬 WhatsApp</a>
+      </span>
+    `;
+  }
+
+  function buildCardHTML(p, originalIndex) {
+    const statusStr = getColVal(p, ["status"]).toLowerCase();
+    const isClosed = statusStr === "closed" || statusStr === "rented out" || statusStr === "rented";
+    const badgeCls = isClosed ? "badge-closed" : "badge-vacant";
+    const badgeTxt = isClosed ? "Closed" : "Vacant";
+
+    const area = getColVal(p, ["area", "locality"]);
+    const road = getColVal(p, ["road", "roadno", "landmark"]);
+    const building = getColVal(p, ["building", "buildingname", "propertyname"]) || "Unnamed Building";
+    const propType = getColVal(p, ["type", "propertytype"]) || "Flat";
+    const furnishing = getColVal(p, ["furnishing", "sharing"]);
+    const rent = getColVal(p, ["rent", "monthlyrent"]) || "0";
+    const maintenance = getColVal(p, ["maintenance", "maint"]) || "0";
+    const deposit = getColVal(p, ["deposit", "securitydeposit"]) || "0";
+    const allowed = getColVal(p, ["allowed", "allowedtenants"]) || "-";
+    const brokerage = getColVal(p, ["brokerage", "payout"]) || "-";
+    const notes = getColVal(p, ["notes", "remarks"]);
+    const vLink = getColVal(p, ["videolink", "video", "link"]);
+
+    const oName = getColVal(p, ["ownername", "owner"]) || "Owner";
+    const oPhone1 = getColVal(p, ["ownerphone1", "ownerphone", "ownernumber", "ownercontact", "phone", "mobile"]);
+    const oPhone2 = getColVal(p, ["ownerphone2", "owneraltphone", "owneralt", "ownernumber2"]);
+
+    const wName = getColVal(p, ["watchmanname", "watchman", "caretakername", "caretaker"]) || "Watchman";
+    const wPhone1 = getColVal(p, ["watchmanphone1", "watchmanphone", "watchmannumber", "watchmancontact", "caretakerphone"]);
+    const wPhone2 = getColVal(p, ["watchmanphone2", "watchmanaltphone", "watchmanalt", "watchmannumber2"]);
+
+    return `
+      <div class="card ${isClosed ? "is-closed" : ""}">
+        <div>
+          <div class="card-top">
+            <span class="type-tag">${propType}${furnishing ? " • " + furnishing : ""}</span>
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <h3>${building}</h3>
+          <div class="loc">📍 ${road}${road && area ? ", " : ""}${area}</div>
+
+          <div class="price-box">
+            <div>Rent: <strong>₹${Number(rent).toLocaleString("en-IN")}</strong><span style="font-size:11px;color:var(--muted)"> + ₹${maintenance} maint</span></div>
+            <div>Dep: <strong>₹${Number(deposit).toLocaleString("en-IN")}</strong></div>
+          </div>
+
+          <div class="meta-list">
+            <div>👥 <strong>Allowed:</strong> ${allowed}</div>
+            <div>💰 <strong>Brokerage:</strong> ${brokerage}</div>
+            ${notes ? `<div>📝 <strong>Notes:</strong> ${notes}</div>` : ""}
+            ${vLink ? `<div>🎥 <a href="${vLink}" target="_blank" style="color:var(--gold);font-weight:600;">View Walkthrough Video</a></div>` : ""}
+          </div>
+        </div>
+
+        <div>
+          <div class="contacts-box">
+            <div class="contact-row">
+              <span class="contact-info"><strong>Owner:</strong> ${oName}${oPhone1 ? ` (${oPhone1})` : " — No number"}</span>
+              ${phoneLinks(oPhone1)}
+            </div>
+            ${oPhone2 ? `
+            <div class="contact-row">
+              <span class="contact-info"><strong>Owner Alt:</strong> ${oPhone2}</span>
+              ${phoneLinks(oPhone2)}
+            </div>` : ""}
+
+            <div class="contact-row">
+              <span class="contact-info"><strong>Watchman:</strong> ${wName}${wPhone1 ? ` (${wPhone1})` : " — No number"}</span>
+              ${phoneLinks(wPhone1)}
+            </div>
+            ${wPhone2 ? `
+            <div class="contact-row">
+              <span class="contact-info"><strong>Watchman Alt:</strong> ${wPhone2}</span>
+              ${phoneLinks(wPhone2)}
+            </div>` : ""}
+          </div>
+
+          <div class="status-toggle-bar">
+            <label class="checkbox-label">
+              <input type="checkbox" ${isClosed ? "checked" : ""} onchange="togglePropertyStatus(${originalIndex}, this.checked)" />
+              <span>${isClosed ? "Closed (Uncheck to Re-open)" : "Mark as Closed / Rented"}</span>
+            </label>
+            <span class="sync-tag">Row #${p._rowNumber || "?"}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCards() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    const typeF = document.getElementById("filterType").value;
+    const maxRent = Number(document.getElementById("filterMaxRent").value);
+
+    const vacantItems = [];
+    const closedItems = [];
+
+    properties.forEach((p, idx) => {
+      const hay = JSON.stringify(p).toLowerCase();
+      if (q && !hay.includes(q)) return;
+      const propType = getColVal(p, ["type", "propertytype"]);
+      if (typeF && propType !== typeF) return;
+      const rent = Number(getColVal(p, ["rent", "monthlyrent"]) || 0);
+      if (maxRent && rent > maxRent) return;
+
+      const statusStr = getColVal(p, ["status"]).toLowerCase();
+      const isClosed = statusStr === "closed" || statusStr === "rented out" || statusStr === "rented";
+      if (isClosed) {
+        closedItems.push(buildCardHTML(p, idx));
+      } else {
+        vacantItems.push(buildCardHTML(p, idx));
+      }
+    });
+
+    document.getElementById("vacantCount").textContent = vacantItems.length;
+    document.getElementById("closedCount").textContent = closedItems.length;
+
+    document.getElementById("vacantGrid").innerHTML = vacantItems.length
+      ? vacantItems.join("")
+      : `<p style="color:var(--muted); font-size:14px;">No vacant properties match your filter.</p>`;
+
+    document.getElementById("closedGrid").innerHTML = closedItems.length
+      ? closedItems.join("")
+      : `<p style="color:var(--muted); font-size:14px;">No closed/rented properties yet.</p>`;
+  }
+
+  fetchFromSheet();
+</script>
+</body>
+</html>
